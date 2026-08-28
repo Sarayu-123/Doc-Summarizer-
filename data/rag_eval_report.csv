@@ -1,0 +1,68 @@
+Question,Faithfulness (1-5),Relevance (1-5),Context Precision (1-5),Citations Detected,Citation Contract,Reasoning,Generated Answer
+What is a DataFrame in Pandas and what data structure does it have?,5.0,5.0,4.5,"Python-for-Data-Analysis.pdf (p.23), Python-for-Data-Analysis.pdf (p.146), Python-for-Data-Analysis.pdf (p.24)",PASSED,"The candidate answer is fully faithful to the provided context, correctly citing page numbers and accurate definitions without hallucinating. It directly answers the user's question with comprehensive details. The retrieved context contains the exact required information on pages 146 and 23, alongside some extraneous text.","Based on the provided documents, a **DataFrame** in pandas is defined and structured as follows:
+
+### Definition
+* A **DataFrame** is a primary, tabular, column-oriented data structure in pandas that features both row and column labels [Python-for-Data-Analysis.pdf, p.23].
+* It represents a rectangular table of data [Python-for-Data-Analysis.pdf, p.146].
+* It was named after the similar `data.frame` object used in the R programming language [Python-for-Data-Analysis.pdf, p.24].
+
+---
+
+### Data Structure Features
+* **Ordered, Named Columns:** It consists of an ordered, named collection of columns, where each column can hold a different value type (such as numeric, string, Boolean, etc.) [Python-for-Data-Analysis.pdf, p.146].
+* **Dual Indexing:** It has both a row index and a column index [Python-for-Data-Analysis.pdf, p.146].
+* **Dictionary of Series:** Conceptually, it can be thought of as a dictionary of `Series` objects that all share the same index [Python-for-Data-Analysis.pdf, p.146].
+* **Two-Dimensionality & Higher Dimensions:** While physically a two-dimensional structure, it can represent higher-dimensional data in a tabular format using hierarchical indexing [Python-for-Data-Analysis.pdf, p.146]."
+What is the difference between a Series and a DataFrame in Pandas?,5.0,5.0,5.0,"Python-for-Data-Analysis.pdf (p.23), Python-for-Data-Analysis.pdf (p.142), Python-for-Data-Analysis.pdf (p.146)",PASSED,"The generated answer is exceptionally thorough, perfectly grounded in the provided context citations, and directly answers the user's question. The retrieved context provided all necessary details regarding Pandas Series and DataFrames.","Based on the provided documents, the primary differences between a pandas **Series** and a **DataFrame** are as follows:
+
+### 1. Structure and Dimensionality
+* **Series:** A one-dimensional array-like object or one-dimensional labeled array object [Python-for-Data-Analysis.pdf, p.23, p.142].
+* **DataFrame:** A physically two-dimensional rectangular, tabular, and column-oriented data structure [Python-for-Data-Analysis.pdf, p.23, p.146].
+
+### 2. Data Types
+* **Series:** Contains a sequence of values that are all of the same type [Python-for-Data-Analysis.pdf, p.142].
+* **DataFrame:** Contains an ordered, named collection of columns, where each column can be a different value type (such as numeric, string, Boolean, etc.) [Python-for-Data-Analysis.pdf, p.146].
+
+### 3. Indexing
+* **Series:** Has a single set of associated data labels, called its index [Python-for-Data-Analysis.pdf, p.142].
+* **DataFrame:** Has both a row index and a column index [Python-for-Data-Analysis.pdf, p.23, p.146].
+
+### 4. Relationship Between the Two
+* A **DataFrame** can be thought of as a dictionary of **Series** that all share the same index [Python-for-Data-Analysis.pdf, p.146]."
+How does the groupby operation work in Pandas?,5.0,4.8,5.0,Python-for-Data-Analysis.pdf (p.337),PASSED,The answer is completely faithful to the retrieved context with accurate citations. It directly and thoroughly answers the question by explaining the split-apply-combine framework and grouping keys. The answer relevance score is slightly docked (4.8) due to a minor text truncation at the very end.,"In pandas, group operations work through a process called **split-apply-combine** [Python-for-Data-Analysis.pdf, p.337]:
+
+### 1. The Split-Apply-Combine Workflow
+* **Split:** The data in a pandas object (such as a Series or DataFrame) is split into groups based on one or more specified keys [Python-for-Data-Analysis.pdf, p.337]. Splitting can be performed on rows (`axis=""index""`) or columns (`axis=""columns""`) [Python-for-Data-Analysis.pdf, p.337].
+* **Apply:** A function (e.g., summary statistics like `mean`, `count`, standard deviation, or a user-defined function) is applied to each group individually to produce a new value [Python-for-Data-Analysis.pdf, p.337].
+* **Combine:** The results of the function applications are combined into a single result object [Python-for-Data-Analysis.pdf, p.337].
+
+---
+
+### 2. Grouping Keys
+Grouping keys do not all have to be of the same type and can take any of the following forms [Python-for-Data-Analysis.pdf, p.337]:
+* A list or array of values that has the same length as the axis being grouped [Python-for-Data-Analysis.pdf, p.337].
+* A value indicating a column name in a DataFrame [Python-for-Data-Analysis.pdf, p.337].
+* A dictionary or Series providing a correspondence between values on the grouped axis and group names [Python-for-Data-Analysis.pdf, p.337].
+* A function to be invoked on the axis index or individual labels in the index [Python-for-Data-Analysis.pdf, p.337].
+
+---
+
+### 3. The GroupBy Object and Execution
+* Calling `.groupby()` creates a special **GroupBy** object (e.g., `SeriesGroupBy` or `DataFrameGroupBy`)
+ [Python-for-Data-"
+How are missing values represented in Pandas?,5.0,5.0,4.8,"Python-for-Data-Analysis.pdf (p.221), Python-for-Data-Analysis.pdf (p.198)",PASSED,"The candidate answer is fully faithful to the provided context and directly answers the user question using precise details (NaN, Python None, NA, and file-parsing sentinels). The context retrieved was highly relevant, though one chunk focused slightly more on DataFrame merging.","Based on the provided context, missing values in Pandas are represented in the following ways:
+
+* **`NaN` (Not a Number):** For data with `float64` dtype, Pandas uses the floating-point value `NaN` as a sentinel value to represent missing or null data [Python-for-Data-Analysis.pdf, p.221]. Pandas outputs missing values as `NaN` by default [Python-for-Data-Analysis.pdf, p.198].
+* **`NA` Convention:** Pandas adopts the convention of referring to missing data as `NA`, which stands for ""not available"" [Python-for-Data-Analysis.pdf, p.221]. 
+* **Python `None`:** The built-in Python `None` value is also treated as `NA` / missing data in Pandas objects [Python-for-Data-Analysis.pdf, p.221].
+* **Default Sentinels:** When reading files, Pandas uses a set of commonly occurring sentinels (placeholder values) by default, such as `NA` and `NULL`, to recognize missing values [Python-for-Data-Analysis.pdf, p.198]."
+What is an ndarray in NumPy?,5.0,5.0,5.0,"Python-for-Data-Analysis.pdf (p.103), Python-for-Data-Analysis.pdf (p.101), Python-for-Data-Analysis.pdf (p.104), Python-for-Data-Analysis.pdf (p.511)",PASSED,"The candidate answer is fully faithful to the provided context, accurately cited, and directly addresses the user question with precise details. The retrieved context contains highly relevant sections defining and explaining the properties of an ndarray.","Based on the provided documents, an **ndarray** (N-dimensional array object) in NumPy is defined by the following details:
+
+* **Definition and Function**: It is a fast, flexible N-dimensional array object and container for large datasets in Python [Python-for-Data-Analysis.pdf, p.103]. It provides fast array-oriented arithmetic operations and flexible broadcasting capabilities [Python-for-Data-Analysis.pdf, p.101].
+* **Homogeneous Data Container**: It is a generic container for homogeneous data, meaning all elements within it must be of the same type [Python-for-Data-Analysis.pdf, p.104]. It represents a block of memory where each element takes up the same number of bytes as determined by the data type [Python-for-Data-Analysis.pdf, p.511].
+* **Key Attributes**:
+  * **`shape`**: A tuple indicating the size of each dimension of the array [Python-for-Data-Analysis.pdf, p.104].
+  * **`dtype`**: An object that describes the data type of the array [Python-for-Data-Analysis.pdf, p.104].
+* **Batch Computation**: It enables mathematical operations on entire blocks of data using syntax similar to scalar element operations [Python-for-Data-Analysis.pdf, p.103].
+
+*(Note: In most cases, the terms ""array,"" ""NumPy array,"" and ""ndarray"" all refer to the `ndarray` object [Python-for-Data-Analysis.pdf, p.104]).*"

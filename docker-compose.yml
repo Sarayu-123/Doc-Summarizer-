@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  chroma:
+    image: chromadb/chroma:0.4.24
+    container_name: doc-summarizer-chroma
+    ports:
+      - "8002:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+
+  reranker:
+    build:
+      context: ./reranker
+      dockerfile: Dockerfile
+    container_name: doc-summarizer-reranker
+    ports:
+      - "8001:8001"
+
+volumes:
+  chroma_data:

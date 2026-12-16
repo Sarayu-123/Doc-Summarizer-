@@ -1,0 +1,29 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system and PDF extraction dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    ghostscript \
+    python3-tk \
+    libgl1 \
+    libglib2.0-0 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+
+# Install CPU-optimized PyTorch & torchvision, then remaining dependencies
+RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu && \
+    pip install --no-cache-dir -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu && \
+    python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
+
+COPY . .
+
+# Pre-cache embedding model and build persistent Chroma index inside the container image
+RUN python -c "import pickle, config; from embeddings import get_embeddings_batch; from vector_store import add_chunks_to_vector_store; recs=pickle.load(open(config.BM25_INDEX_PATH,'rb'))['chunk_records']; embs=get_embeddings_batch([r['text'] for r in recs]); add_chunks_to_vector_store(recs, embs)"
+
+EXPOSE 80
+
+CMD ["sh", "-c", "exec streamlit run streamlit_app.py --server.port ${PORT:-80} --server.address 0.0.0.0 --server.headless true --server.enableCORS false --server.enableXsrfProtection false"]

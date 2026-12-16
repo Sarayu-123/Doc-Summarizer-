@@ -1,15 +1,11 @@
-version: '3.8'
-
 services:
   chroma:
-    image: chromadb/chroma:0.4.24
+    image: chromadb/chroma:1.5.9
     container_name: doc-summarizer-chroma
     ports:
       - "8002:8000"
     volumes:
-      - chroma_data:/chroma/chroma
-    environment:
-      - IS_PERSISTENT=TRUE
+      - chroma_data:/data
 
   reranker:
     build:
@@ -18,6 +14,32 @@ services:
     container_name: doc-summarizer-reranker
     ports:
       - "8001:8001"
+    volumes:
+      - hf_cache_reranker:/root/.cache/huggingface
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: doc-summarizer-app
+    ports:
+      - "8000:8000"
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      - CHROMA_HOST=chroma
+      - CHROMA_PORT=8000
+      - RERANKER_URL=http://reranker:8001
+    volumes:
+      - ./data:/app/data
+      - ./Docs:/app/Docs
+      - hf_cache_app:/root/.cache/huggingface
+    depends_on:
+      - chroma
+      - reranker
 
 volumes:
   chroma_data:
+  hf_cache_app:
+  hf_cache_reranker:

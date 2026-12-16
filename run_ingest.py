@@ -19,51 +19,66 @@ from parent_mapper import parent_mapper
 def run_pipeline():
     start_time = time.time()
     print("==================================================")
-    print("🚀 Starting Doc-Summarizer Ingestion Pipeline")
-    print(f"📁 Source Directory: {config.DOCS_DIR}")
+    print("Starting Doc-Summarizer Ingestion Pipeline")
+    print(f"Source Directory: {config.DOCS_DIR}")
     print("==================================================")
 
-    # 1. Document Extraction
-    print("\n[Step 1/5] Extracting documents (PDF/DOCX)...")
+    # 1. Document Extraction (parallel PDF page extraction)
+    t0 = time.time()
+    print("\n[Step 1/5] Extracting documents (PDF/DOCX) in parallel...")
     pages_data = load_documents(config.DOCS_DIR)
     if not pages_data:
-        print("❌ No documents found or extraction yielded 0 pages. Exiting.")
+        print("No documents found or extraction yielded 0 pages. Exiting.")
         sys.exit(1)
-    print(f"✅ Extracted {len(pages_data)} pages/sections.")
+    print(f"  -> Extracted {len(pages_data)} pages/sections in {time.time()-t0:.1f}s")
 
-    # 2. Structure-aware Parent & Child Chunking
-    print("\n[Step 2/5] Creating structure-aware parent & child chunks...")
+    # 2. Parent chunking (sequential — ordering matters)
+    t0 = time.time()
+    print("\n[Step 2/5] Creating structure-aware parent chunks...")
     parents = build_parent_chunks(pages_data)
+    print(
+        f"  -> Created {len(parents)} parent chunks (~{config.PARENT_CHUNK_TOKENS} tokens) in {time.time()-t0:.1f}s"
+    )
+
+    # 3. Child chunking (parallel threads)
+    t0 = time.time()
+    print("\n[Step 3/5] Splitting parent chunks into child chunks (parallel)...")
     child_chunks, parent_map = build_child_chunks(parents)
-    print(f"✅ Created {len(parents)} parent chunks (~{config.PARENT_CHUNK_TOKENS} tokens each)")
-    print(f"✅ Created {len(child_chunks)} child chunks (~{config.CHILD_CHUNK_TOKENS} tokens each with static prefix)")
+    print(
+        f"  -> Created {len(child_chunks)} child chunks (~{config.CHILD_CHUNK_TOKENS} tokens) in {time.time()-t0:.1f}s"
+    )
 
-    # 3. Persist Parent Map
-    print("\n[Step 3/5] Persisting parent chunks map...")
+    # 4. Persist Parent Map
+    t0 = time.time()
+    print("\n[Step 4/6] Persisting parent chunks map...")
     parent_mapper.save(parent_map, child_chunks)
-    print(f"✅ Saved parent map to {config.PARENT_MAP_PATH}")
+    print(f"  -> Saved parent map to {config.PARENT_MAP_PATH} in {time.time()-t0:.1f}s")
 
-    # 4. Build and Persist BM25 Index
-    print("\n[Step 4/5] Building in-process BM25 keyword index...")
+    # 5. Build and Persist BM25 Index
+    t0 = time.time()
+    print("\n[Step 5/6] Building in-process BM25 keyword index...")
     bm25_index.build(child_chunks)
     bm25_index.save()
-    print(f"✅ Saved BM25 index to {config.BM25_INDEX_PATH}")
+    print(f"  -> Saved BM25 index to {config.BM25_INDEX_PATH} in {time.time()-t0:.1f}s")
 
-    # 5. Embed and Index Child Chunks in Chroma Vector Store
-    print(f"\n[Step 5/5] Generating in-process embeddings ('{config.EMBED_MODEL}') & indexing in Chroma...")
+    # 6. Embed and Index Child Chunks in Chroma
+    t0 = time.time()
+    print(
+        f"\n[Step 6/6] Generating embeddings ('{config.EMBED_MODEL}') & indexing Chroma..."
+    )
     texts_to_embed = [c["text"] for c in child_chunks]
-    print(f"   Generating embeddings for {len(texts_to_embed)} chunks...")
+    print(f"   Embedding {len(texts_to_embed)} chunks (batch_size=128)...")
     try:
         embeddings = get_embeddings_batch(texts_to_embed)
         print("   Adding chunks and dense vectors to Chroma...")
         add_chunks_to_vector_store(child_chunks, embeddings)
-        print("✅ Vector store indexed successfully.")
+        print(f"  -> Vector store indexed in {time.time()-t0:.1f}s")
     except Exception as e:
-        print(f"⚠️ Warning: Embedding/Vector store step failed: {e}")
+        print(f"  WARNING: Embedding/Vector store step failed: {e}")
 
     elapsed = time.time() - start_time
     print("\n==================================================")
-    print(f"🎉 Ingestion Complete in {elapsed:.2f} seconds!")
+    print(f"Ingestion Complete in {elapsed:.1f} seconds!")
     print("==================================================")
 
 

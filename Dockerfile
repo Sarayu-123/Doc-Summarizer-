@@ -14,12 +14,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY requirements.txt .
 
-# Install CPU-optimized PyTorch first (~180MB instead of ~3GB CUDA wheels), then the rest
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
-    pip install --no-cache-dir -r requirements.txt
+# Install CPU-optimized PyTorch & torchvision first (~200MB instead of ~3GB CUDA wheels), then the rest
+RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu && \
+    pip install --no-cache-dir -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu && \
+    python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
 
 COPY . .
 
 EXPOSE 8000 8501
 
-CMD ["sh", "-c", "uvicorn api:app --host 0.0.0.0 --port 8000 & streamlit run streamlit_app.py --server.port 8501 --server.address 0.0.0.0"]
+CMD ["sh", "-c", "uvicorn api:app --host 0.0.0.0 --port 8000 & exec streamlit run streamlit_app.py --server.port 8501 --server.address 0.0.0.0"]

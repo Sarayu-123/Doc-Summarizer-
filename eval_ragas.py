@@ -5,10 +5,11 @@ Computes Ragas-standard evaluation metrics:
   2. Answer Relevance (1.0 to 5.0)
   3. Context Precision (1.0 to 5.0)
   4. Citation Adherence (0% to 100%)
-Zero heavy package conflicts (no PyPI datasets/fsspec dependency).
+Windows CP1252 / UTF-8 safe logging.
 """
 
 import os
+import sys
 import json
 import re
 import pandas as pd
@@ -22,6 +23,13 @@ from parent_mapper import parent_mapper
 from prompt_builder import build_qa_prompt
 from chat_llm import generate_chat_response
 from api import extract_citations_from_text
+
+# Safe UTF-8 console output on Windows
+if sys.stdout.encoding != 'utf-8':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
 
 load_dotenv()
 
@@ -51,10 +59,8 @@ BENCHMARK_DATASET = [
 
 
 def score_with_llm_judge(question: str, context: str, answer: str, ground_truth: str) -> Dict[str, float]:
-    """
-    Use Gemini as an impartial judge to score Faithfulness, Relevancy, and Context Precision.
-    """
-    judge_prompt = f"""You are an expert AI evaluator for RAG (Retrieval-Augmented Generation) systems.
+    """Use Gemini as an impartial judge to score Faithfulness, Relevancy, and Context Precision."""
+    judge_prompt = f"""You are an expert AI evaluator for RAG systems.
 Evaluate the candidate answer based on the provided Context and User Question.
 
 User Question: {question}
@@ -71,7 +77,7 @@ Rate each of the following metrics on a scale from 1.0 to 5.0 (where 5.0 is perf
 2. ANSWER_RELEVANCE: Does the answer directly and accurately answer the User Question? (5.0 = perfectly relevant, 1.0 = irrelevant)
 3. CONTEXT_PRECISION: Did the retrieved context contain the information needed to answer the question? (5.0 = highly relevant context, 1.0 = useless context)
 
-Output your evaluation strictly in the following JSON format:
+Output your evaluation strictly in JSON format:
 {{
   "faithfulness": 5.0,
   "answer_relevance": 5.0,
@@ -81,7 +87,6 @@ Output your evaluation strictly in the following JSON format:
 """
     response_text = generate_chat_response(judge_prompt)
     try:
-        # Extract JSON block
         json_match = re.search(r"\{.*\}", response_text, re.DOTALL)
         if json_match:
             data = json.loads(json_match.group(0))
@@ -126,9 +131,9 @@ def run_pipeline_for_eval(question: str) -> Dict[str, Any]:
 
 def evaluate():
     print("==================================================")
-    print("🧪 Running Automated RAG Evaluation Benchmark")
-    print(f"🤖 LLM Judge: Google Gemini ({config.CHAT_MODEL})")
-    print(f"📋 Test Cases: {len(BENCHMARK_DATASET)}")
+    print("[EVAL] Running Automated RAG Evaluation Benchmark")
+    print(f"[*] Model Evaluator: Google Gemini ({config.CHAT_MODEL})")
+    print(f"[*] Test Cases: {len(BENCHMARK_DATASET)}")
     print("==================================================")
 
     results = []
@@ -144,10 +149,10 @@ def evaluate():
 
         scores = score_with_llm_judge(q, output["contexts"], output["answer"], gt)
 
-        print(f"   ✓ Faithfulness:       {scores['faithfulness']:.1f}/5.0")
-        print(f"   ✓ Answer Relevance:   {scores['answer_relevance']:.1f}/5.0")
-        print(f"   ✓ Context Precision:  {scores['context_precision']:.1f}/5.0")
-        print(f"   ✓ Citation Contract:  {'PASSED (' + str(len(citations)) + ' citations)' if has_citations else 'FAILED'}")
+        print(f"   - Faithfulness:       {scores['faithfulness']:.1f}/5.0")
+        print(f"   - Answer Relevance:   {scores['answer_relevance']:.1f}/5.0")
+        print(f"   - Context Precision:  {scores['context_precision']:.1f}/5.0")
+        print(f"   - Citation Contract:  {'PASSED (' + str(len(citations)) + ' citations)' if has_citations else 'FAILED'}")
 
         results.append({
             "Question": q,
@@ -165,18 +170,18 @@ def evaluate():
     df.to_csv(csv_path, index=False)
 
     print("\n==================================================")
-    print("📊 FINAL BENCHMARK EVALUATION REPORT")
+    print("[REPORT] FINAL BENCHMARK EVALUATION REPORT")
     print("==================================================")
     avg_f = df["Faithfulness (1-5)"].mean()
     avg_r = df["Relevance (1-5)"].mean()
     avg_cp = df["Context Precision (1-5)"].mean()
     pass_rate = (df["Citation Contract"] == "PASSED").mean() * 100
 
-    print(f"🎯 Average Faithfulness:        {avg_f:.2f} / 5.00  ({(avg_f/5)*100:.1f}%)")
-    print(f"🎯 Average Answer Relevance:    {avg_r:.2f} / 5.00  ({(avg_r/5)*100:.1f}%)")
-    print(f"🎯 Average Context Precision:   {avg_cp:.2f} / 5.00  ({(avg_cp/5)*100:.1f}%)")
-    print(f"🎯 Citation Contract Adherence: {pass_rate:.1f}%")
-    print(f"\n💾 Saved full report to: {csv_path}")
+    print(f"[*] Average Faithfulness:        {avg_f:.2f} / 5.00  ({(avg_f/5)*100:.1f}%)")
+    print(f"[*] Average Answer Relevance:    {avg_r:.2f} / 5.00  ({(avg_r/5)*100:.1f}%)")
+    print(f"[*] Average Context Precision:   {avg_cp:.2f} / 5.00  ({(avg_cp/5)*100:.1f}%)")
+    print(f"[*] Citation Contract Adherence: {pass_rate:.1f}%")
+    print(f"\n[*] Full report saved to: {csv_path}")
     print("==================================================")
 
 

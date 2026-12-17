@@ -4,14 +4,14 @@ Single Responsibility: Orchestrate hierarchical summarization across all parent 
 Must NOT contain: Q&A retrieval path, vector indexing.
 """
 
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 import config
 from parent_mapper import parent_mapper
 from prompt_builder import build_summarize_batch_prompt, build_summarize_reduce_prompt
 from chat_llm import generate_chat_response
 
 
-def summarize_document(source_doc: str) -> str:
+def summarize_document(source_doc: str, api_key: Optional[str] = None) -> str:
     """
     Execute map-reduce summarization across all parent chunks of a specific document.
     Bypasses standard chunk retrieval for whole-document synthesis.
@@ -48,7 +48,9 @@ def summarize_document(source_doc: str) -> str:
 
         combined_batch_text = "\n\n".join(batch_text_parts)
         prompt = build_summarize_batch_prompt(source_doc, combined_batch_text)
-        batch_summary = generate_chat_response(prompt)
+        batch_summary = generate_chat_response(prompt, api_key=api_key)
+        if batch_summary.startswith("⚠️"):
+            return batch_summary
         batch_summaries.append(batch_summary)
 
     # 2. Reduce Phase: Synthesize all batch summaries into single master summary
@@ -56,5 +58,5 @@ def summarize_document(source_doc: str) -> str:
         return batch_summaries[0]
 
     final_reduce_prompt = build_summarize_reduce_prompt(source_doc, batch_summaries)
-    master_summary = generate_chat_response(final_reduce_prompt)
+    master_summary = generate_chat_response(final_reduce_prompt, api_key=api_key)
     return master_summary

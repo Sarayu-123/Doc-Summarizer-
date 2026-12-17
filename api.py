@@ -43,6 +43,9 @@ class ChatRequest(BaseModel):
     doc_filter: Optional[str] = Field(
         None, description="Filter search to specific source document name"
     )
+    api_key: Optional[str] = Field(
+        None, description="Optional user-provided Google Gemini API key"
+    )
 
 
 class CitationItem(BaseModel):
@@ -114,7 +117,7 @@ def chat_endpoint(req: ChatRequest) -> ChatResponse:
             docs = parent_mapper.get_all_documents()
             target_doc = docs[0] if docs else "document"
 
-        answer = summarize_document(target_doc)
+        answer = summarize_document(target_doc, api_key=req.api_key)
         citations = extract_citations_from_text(answer)
         session_memory.add_turn(session_id, "user", user_message)
         session_memory.add_turn(session_id, "assistant", answer)
@@ -152,7 +155,7 @@ def chat_endpoint(req: ChatRequest) -> ChatResponse:
     prompt = build_qa_prompt(user_message, parent_chunks, chat_history=history)
 
     # F. Cloud LLM generation
-    answer = generate_chat_response(prompt)
+    answer = generate_chat_response(prompt, api_key=req.api_key)
 
     # G. Extract citations and update memory
     citations = extract_citations_from_text(answer)

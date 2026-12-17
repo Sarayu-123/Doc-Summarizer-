@@ -7,6 +7,7 @@ Features:
 - Session management & intent inspection
 """
 
+import os
 import streamlit as st
 import uuid
 import re
@@ -111,9 +112,32 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 if "selected_doc" not in st.session_state:
     st.session_state.selected_doc = "All Documents"
+if "user_api_key" not in st.session_state:
+    st.session_state.user_api_key = ""
 
 # ── Sidebar ────────────────────────────────────────────────────────────────────
 with st.sidebar:
+    st.markdown("### 🔑 Gemini API Key")
+    user_key_input = st.text_input(
+        "Google Gemini API Key:",
+        value=st.session_state.user_api_key,
+        type="password",
+        placeholder="AIza...",
+        help="Kept only in your current browser session. Get a free key at https://aistudio.google.com/apikey",
+    )
+    st.session_state.user_api_key = user_key_input.strip()
+    has_server_key = bool(config.GOOGLE_API_KEY or os.getenv("GOOGLE_API_KEY"))
+
+    if st.session_state.user_api_key:
+        st.success("Using your session API key")
+    elif has_server_key:
+        st.info("Using server-configured API key (or enter your own above)")
+    else:
+        st.warning(
+            "Enter a free [Google AI Studio API key](https://aistudio.google.com/apikey) above to chat."
+        )
+
+    st.markdown("---")
     st.markdown("### 📚 Knowledge Base")
 
     # Reload documents
@@ -224,66 +248,80 @@ if hasattr(st.session_state, "pending_prompt") and st.session_state.pending_prom
 
 # ── Handle New Query ───────────────────────────────────────────────────────────
 if prompt_input:
-    # 1. Display User Message
-    st.session_state.messages.append({"role": "user", "content": prompt_input})
-    with st.chat_message("user"):
-        st.markdown(prompt_input)
+    effective_api_key = (
+        st.session_state.user_api_key
+        or config.GOOGLE_API_KEY
+        or os.getenv("GOOGLE_API_KEY")
+        or ""
+    ).strip()
 
-    # 2. Query API / Local Pipeline
-    with st.chat_message("assistant"):
-        with st.spinner(
-            "Searching document indices & generating citation-backed response..."
-        ):
-            doc_filter = (
-                None
-                if st.session_state.selected_doc == "All Documents"
-                else st.session_state.selected_doc
-            )
+    if not effective_api_key:
+        st.warning(
+            "Please enter your Google Gemini API Key in the sidebar first "
+            "(get a free key at https://aistudio.google.com/apikey)."
+        )
+    else:
+        # 1. Display User Message
+        st.session_state.messages.append({"role": "user", "content": prompt_input})
+        with st.chat_message("user"):
+            st.markdown(prompt_input)
 
-            # Direct pipeline execution through in-process modules
-            from api import chat_endpoint, ChatRequest
+        # 2. Query API / Local Pipeline
+        with st.chat_message("assistant"):
+            with st.spinner(
+                "Searching document indices & generating citation-backed response..."
+            ):
+                doc_filter = (
+                    None
+                    if st.session_state.selected_doc == "All Documents"
+                    else st.session_state.selected_doc
+                )
 
-            req = ChatRequest(
-                message=prompt_input,
-                session_id=st.session_state.session_id,
-                doc_filter=doc_filter,
-            )
-            res_obj = chat_endpoint(req)
-            answer = res_obj.answer
-            intent = res_obj.intent
-            citations = [c.model_dump() for c in res_obj.citations]
+                # Direct pipeline execution through in-process modules
+                from api import chat_endpoint, ChatRequest
 
-            # Render response
-            intent_cls = "intent-summary" if intent == "summarize" else "intent-qa"
-            intent_text = (
-                "📋 Full Document Summary"
-                if intent == "summarize"
-                else "🔍 Precision Q&A"
-            )
-            st.markdown(
-                f'<span class="intent-badge {intent_cls}">{intent_text}</span>',
-                unsafe_allow_html=True,
-            )
+                req = ChatRequest(
+                    message=prompt_input,
+                    session_id=st.session_state.session_id,
+                    doc_filter=doc_filter,
+                    api_key=st.session_state.user_api_key or None,
+                )
+                res_obj = chat_endpoint(req)
+                answer = res_obj.answer
+                intent = res_obj.intent
+                citations = [c.model_dump() for c in res_obj.citations]
 
-            st.markdown(answer)
+                # Render response
+                intent_cls = "intent-summary" if intent == "summarize" else "intent-qa"
+                intent_text = (
+                    "📋 Full Document Summary"
+                    if intent == "summarize"
+                    else "🔍 Precision Q&A"
+                )
+                st.markdown(
+                    f'<span class="intent-badge {intent_cls}">{intent_text}</span>',
+                    unsafe_allow_html=True,
+                )
 
-            if citations:
-                st.markdown("**Sources & Citations:**")
-                chip_html = ""
-                for cite in citations:
-                    doc_name = cite.get("source_doc", "Doc")
-                    p_str = cite.get("page_str", "")
-                    chip_html += (
-                        f'<span class="citation-chip">📍 {doc_name} ({p_str})</span>'
-                    )
-                st.markdown(chip_html, unsafe_allow_html=True)
+                st.markdown(answer)
 
-            # Store in session state
-            st.session_state.messages.append(
-                {
-                    "role": "assistant",
-                    "content": answer,
-                    "intent": intent,
-                    "citations": citations,
-                }
-            )
+                if citations:
+                    st.markdown("**Sources & Citations:**")
+                    chip_html = ""
+                    for cite in citations:
+                        doc_name = cite.get("source_doc", "Doc")
+                        p_str = cite.get("page_str", "")
+                        chip_html += (
+                            f'<span class="citation-chip">📍 {doc_name} ({p_str})</span>'
+                        )
+                    st.markdown(chip_html, unsafe_allow_html=True)
+
+                # Store in session state
+                st.session_state.messages.append(
+                    {
+                        "role": "assistant",
+                        "content": answer,
+                        "intent": intent,
+                        "citations": citations,
+                    }
+                )
